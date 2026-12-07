@@ -1,0 +1,6 @@
+M: 1.0
+q: 2.0
+a_over_M: 0.95
+qmag: 0.6
+psi_frac: 0.10
+outdir: output

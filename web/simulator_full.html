@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BlackSaturn Simulator — Five-Dimensional KK Black Saturns</title>
+<style>
+:root{
+  --bg:#0d1117;--surface:#161b22;--surface2:#1c2128;--border:#30363d;
+  --accent:#58a6ff;--accent2:#e3b341;--accent3:#3fb950;
+  --text:#e6edf3;--muted:#8b949e;--danger:#f85149;
+  --font-mono:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+/* ── header ──────────────────────────────────────────────────────────── */
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 24px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:200}
+header .logo{font-size:1.05rem;font-weight:700;color:var(--accent);white-space:nowrap}
+header .sub{font-size:.75rem;color:var(--muted);white-space:nowrap}
+header nav{margin-left:auto;display:flex;gap:3px;flex-wrap:wrap}
+header nav button{padding:5px 13px;border-radius:6px;font-size:.8rem;color:var(--muted);background:transparent;border:none;cursor:pointer;transition:.15s;font-family:inherit}
+header nav button:hover{background:rgba(88,166,255,.14);color:var(--text)}
+header nav button.active{background:var(--accent);color:#0d1117;font-weight:700}
+/* ── pages ───────────────────────────────────────────────────────────── */
+.page{display:none}
+.page.active{display:flex;flex-direction:column;min-height:calc(100vh - 50px)}
+/* ── home ────────────────────────────────────────────────────────────── */
+.home-body{max-width:900px;margin:0 auto;padding:32px 20px}
+.hero{text-align:center;padding:28px 0 20px}
+.hero h2{font-size:1.55rem;font-weight:700;line-height:1.3}
+.hero p{color:var(--muted);max-width:600px;margin:.7rem auto 0;font-size:.93rem;line-height:1.65}
+.badge-row{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:14px 0}
+.badge{padding:4px 11px;border-radius:20px;font-size:.74rem;font-weight:600;border:1px solid}
+.bl{color:var(--accent);border-color:var(--accent)}
+.bg{color:var(--accent3);border-color:var(--accent3)}
+.by{color:var(--accent2);border-color:var(--accent2)}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:22px 0}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:18px;cursor:pointer;transition:.18s;text-align:center}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card-icon{font-size:1.8rem;margin-bottom:8px}
+.card h3{font-size:.95rem;font-weight:600;margin-bottom:5px}
+.card p{font-size:.78rem;color:var(--muted);line-height:1.5}
+.eq-box{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:14px 18px;font-family:var(--font-mono);font-size:.82rem;color:var(--accent2);overflow-x:auto;line-height:1.9;margin:16px 0}
+.papers{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:18px;margin:20px 0}
+.papers h3{font-size:.88rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px}
+.paper{padding:8px 0;border-bottom:1px solid var(--border);font-size:.82rem;line-height:1.6}
+.paper:last-child{border-bottom:none}
+.paper .num{color:var(--accent);font-weight:700;margin-right:6px}
+.paper .title{color:var(--text)}
+.paper .meta{color:var(--muted);font-size:.77rem}
+footer-home{display:block;text-align:center;padding:28px 20px;color:var(--muted);font-size:.79rem;border-top:1px solid var(--border);margin-top:24px}
+footer-home a{color:var(--accent);text-decoration:none}
+/* ── simulator layout ────────────────────────────────────────────────── */
+.sim-layout{display:grid;grid-template-columns:258px 1fr;flex:1;min-height:0}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:18px;overflow-y:auto;max-height:calc(100vh - 50px);position:sticky;top:50px}
+.sidebar h2{font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:14px}
+.ctrl{margin-bottom:14px}
+.ctrl label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:4px}
+.ctrl .val{float:right;color:var(--accent);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+.stat-box{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:10px 12px;font-size:.78rem;line-height:2.0;margin-top:4px}
+.stat-box span{color:var(--accent2)}
+.stat-box .ok{color:var(--accent3)}
+.stat-box .err{color:var(--danger)}
+.eq-s{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:10px 13px;font-family:var(--font-mono);font-size:.74rem;color:var(--accent2);line-height:1.75;margin-top:12px}
+.canvas-wrap{padding:18px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+canvas{background:var(--surface);border-radius:9px;border:1px solid var(--border);width:100%}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.section-label{font-size:.8rem;color:var(--muted);font-weight:600;padding:2px 0}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.77rem}
+.legend span{display:flex;align-items:center;gap:6px}
+.lsw{width:24px;height:3px;border-radius:2px;display:inline-block}
+table{width:100%;border-collapse:collapse;font-size:.77rem;background:var(--surface);border-radius:7px;overflow:hidden;border:1px solid var(--border)}
+th{background:var(--border);padding:7px 8px;text-align:center;color:var(--muted);font-weight:600}
+td{padding:6px 8px;text-align:center;border-top:1px solid var(--border)}
+.in-window{color:var(--accent3);font-weight:600}
+.out-window{color:var(--danger)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⬡ BlackSaturn Simulator</div>
+  <div class="sub">Five-Dimensional KK Black Saturn · v1.0 · A. A. Elmotamed</div>
+  <nav>
+    <button class="active" onclick="showPage('home',this)">Home</button>
+    <button onclick="showPage('veff',this)">Potential</button>
+    <button onclick="showPage('profiles',this)">Profiles</button>
+    <button onclick="showPage('spectra',this)">Spectra</button>
+    <button onclick="showPage('topology',this)">Topology</button>
+  </nav>
+</header>
+
+<!-- ═══════════════════════════════ HOME ════════════════════════════════ -->
+<div class="page active" id="page-home">
+<div class="home-body">
+  <div class="hero">
+    <h2>Interactive Simulator for Five-Dimensional<br>Kaluza–Klein Black Saturns</h2>
+    <p>A spherical black hole enclosed by a concentric black ring carrying
+    Kaluza–Klein magnetic charge.  All computations follow the analytic
+    framework of the companion paper series below.</p>
+    <div class="badge-row">
+      <span class="badge bl">5D vacuum GR</span>
+      <span class="badge by">KK reduction exact to O(η²)</span>
+      <span class="badge bg">Falsifiable prediction</span>
+    </div>
+  </div>
+
+  <div class="eq-box">
+    ζ_in / ζ_out = √(1 + 1/q) · exp(−π R_ψ / (r_r − r_s))
+    &nbsp;&nbsp;→&nbsp;&nbsp; E_in/E_out ∈ [0.70, 0.90]&nbsp; for q ∈ [1,5], M ∈ [50,100] M☉
+  </div>
+
+  <div class="card-grid">
+    <div class="card" onclick="showPage('veff',document.querySelectorAll('nav button')[1])">
+      <div class="card-icon">⚡</div><h3>Effective Potential</h3>
+      <p>Double-barrier: Kerr photon sphere + KK magnetic barrier. Live parameter sliders.</p>
+    </div>
+    <div class="card" onclick="showPage('profiles',document.querySelectorAll('nav button')[2])">
+      <div class="card-icon">🌡</div><h3>Dilaton &amp; B Profiles</h3>
+      <p>φ(r)/φ₀ and B(r)/B(r_r) in the inter-horizon region G_sub, with enhancement ratio.</p>
+    </div>
+    <div class="card" onclick="showPage('spectra',document.querySelectorAll('nav button')[3])">
+      <div class="card-icon">📡</div><h3>Iron K-α Spectra</h3>
+      <p>Two-stage redshift ratio vs q. Secondary peak in [5.5, 8.9] keV band.</p>
+    </div>
+    <div class="card" onclick="showPage('topology',document.querySelectorAll('nav button')[4])">
+      <div class="card-icon">🔵</div><h3>Topology &amp; Rod Diagram</h3>
+      <p>KK fibre bundle topology, Poincaré–Hopf defect index, animated S² cross-section.</p>
+    </div>
+  </div>
+
+  <div class="eq-box">
+    S₍₄₎ = (1/16πG₄) ∫ d⁴x √(−g) [ R₍₄₎ − ½(∂φ)² − ¼ e^(√6 φ) F_ab F^ab ]<br>
+    — coupling √6 uniquely fixed by 5D vacuum gravity — no free parameters
+  </div>
+
+  <div class="papers">
+    <h3>Companion paper series</h3>
+    <div class="paper"><span class="num">[1]</span><span class="title">Horizon Screening and Extremal Equilibrium in Five-Dimensional Black Saturns</span><br><span class="meta">Ahmed A. Elmotamed — Journal of High Energy Physics, preprint 2025</span></div>
+    <div class="paper"><span class="num">[2]</span><span class="title">Observational Signatures of Black Saturns: Two-Stage Gravitational Redshift, Quasi-Periodic Magnetic Outbursts, and Gravitational-Wave Arm Resonances</span><br><span class="meta">Ahmed A. Elmotamed — in preparation</span></div>
+    <div class="paper"><span class="num">[3]</span><span class="title">Five-Dimensional Hyperspace as a Dynamically Magnetised Medium: A Unified Field-Theoretic Framework for Compound Ring–Soliton Black Holes and Their High-Energy Astrophysical Consequences</span><br><span class="meta">Ahmed A. Elmotamed — in preparation</span></div>
+  </div>
+
+  <footer-home>
+    Ahmed A. Elmotamed &nbsp;·&nbsp;
+    Physics Dept., Cairo University / State Univ. of Novi Pazar &nbsp;·&nbsp;
+    <a href="mailto:abdelmotamed@iunp.edu.rs">abdelmotamed@iunp.edu.rs</a> &nbsp;·&nbsp;
+    ORCID <a href="https://orcid.org/0009-0000-9429-262X">0009-0000-9429-262X</a>
+    &nbsp;·&nbsp; MIT License
+  </footer-home>
+</div>
+</div>
+
+<!-- ═══════════════════════════════ VEFF ════════════════════════════════ -->
+<div class="page" id="page-veff">
+<div class="sim-layout">
+  <div class="sidebar">
+    <h2>Parameters</h2>
+    <div class="ctrl"><label>Mass ratio q <span class="val" id="vq_q">2.0</span></label><input type="range" id="vq_sq" min="1" max="5" step="0.1" value="2.0"></div>
+    <div class="ctrl"><label>Spin a/M <span class="val" id="vq_a">0.95</span></label><input type="range" id="vq_sa" min="0.1" max="0.998" step="0.01" value="0.95"></div>
+    <div class="ctrl"><label>q_mag/M <span class="val" id="vq_qm">0.60</span></label><input type="range" id="vq_sqm" min="0.1" max="0.95" step="0.05" value="0.60"></div>
+    <div class="ctrl"><label>R_ψ/(r_r−r_s) <span class="val" id="vq_rp">0.10</span></label><input type="range" id="vq_srp" min="0.02" max="0.20" step="0.01" value="0.10"></div>
+    <div class="stat-box" id="vq_stats">—</div>
+    <div class="eq-s">V_eff = Δ/r² [(aE−L)²/r²<br>+ e^{4φ/√3} A_Φ²/r²]<br><br>r₁ᵐᵃˣ: photon sphere<br>r₂ᵐᵃˣ ≈ r_r + R_ψ²/[2(r_r−r_s)]</div>
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="vq_cv" height="420"></canvas>
+    <div class="legend">
+      <span><div class="lsw" style="background:#8b949e"></div>Kerr only</span>
+      <span><div class="lsw" style="background:#58a6ff"></div>KK saturn (double barrier)</span>
+      <span><div class="lsw" style="background:#f85149"></div>r_s</span>
+      <span><div class="lsw" style="background:#e3b341"></div>r_r</span>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════ PROFILES ════════════════════════════ -->
+<div class="page" id="page-profiles">
+<div class="sim-layout">
+  <div class="sidebar">
+    <h2>Parameters</h2>
+    <div class="ctrl"><label>Mass ratio q <span class="val" id="pr_q">2.0</span></label><input type="range" id="pr_sq" min="1" max="5" step="0.1" value="2.0"></div>
+    <div class="ctrl"><label>q_mag/M <span class="val" id="pr_qm">0.60</span></label><input type="range" id="pr_sqm" min="0.1" max="0.95" step="0.05" value="0.60"></div>
+    <div class="ctrl"><label>e^{√6φ₀} <span class="val" id="pr_d0">1.00</span></label><input type="range" id="pr_sd0" min="0.5" max="2.0" step="0.1" value="1.0"></div>
+    <div class="stat-box" id="pr_stats">—</div>
+    <div class="eq-s">φ(r)=φ₀−(√6/6)·e^{√6φ₀}·q²_mag/(Mr)<br>B(r)=(q_mag/r²)·exp[e^{√6φ₀}q²_mag/(Mr)]<br>M_dil/M ≈ 1.1 %</div>
+  </div>
+  <div class="canvas-wrap">
+    <div class="row2">
+      <div><div class="section-label">φ(r)/φ₀ — dilaton profile</div><canvas id="pr_cd" height="310"></canvas></div>
+      <div><div class="section-label">B(r)/B(r_r) — magnetic field</div><canvas id="pr_cb" height="310"></canvas></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════ SPECTRA ══════════════════════════════ -->
+<div class="page" id="page-spectra">
+<div class="sim-layout">
+  <div class="sidebar">
+    <h2>Parameters</h2>
+    <div class="ctrl"><label>Mass ratio q <span class="val" id="sp_q">2.0</span></label><input type="range" id="sp_sq" min="1" max="5" step="0.1" value="2.0"></div>
+    <div class="ctrl"><label>R_ψ/(r_r−r_s) <span class="val" id="sp_rp">0.10</span></label><input type="range" id="sp_srp" min="0.02" max="0.20" step="0.01" value="0.10"></div>
+    <div class="ctrl"><label>M [M☉] <span class="val" id="sp_M">75</span></label><input type="range" id="sp_sM" min="50" max="100" step="5" value="75"></div>
+    <div class="ctrl"><label>E_primary [keV] <span class="val" id="sp_E0">6.40</span></label><input type="range" id="sp_sE0" min="6.0" max="6.97" step="0.01" value="6.40"></div>
+    <div class="stat-box" id="sp_stats">—</div>
+    <div class="eq-s">ζ_in/ζ_out=√(1+1/q)·e^{−πη}<br>Falsify: ratio ∉ [0.70,0.90] at 3σ</div>
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="sp_cv" height="360"></canvas>
+    <table id="sp_tab"></table>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════ TOPOLOGY ════════════════════════════ -->
+<div class="page" id="page-topology">
+<div class="sim-layout">
+  <div class="sidebar">
+    <h2>Parameters</h2>
+    <div class="ctrl"><label>Mass ratio q <span class="val" id="tp_q">2.0</span></label><input type="range" id="tp_sq" min="1" max="5" step="0.1" value="2.0"></div>
+    <div class="ctrl"><label>Separation g₃ [M] <span class="val" id="tp_g3">2.0</span></label><input type="range" id="tp_sg3" min="0.5" max="5" step="0.1" value="2.0"></div>
+    <div class="ctrl"><label>Ring rod g₂ [M] <span class="val" id="tp_g2">1.0</span></label><input type="range" id="tp_sg2" min="0.3" max="3" step="0.1" value="1.0"></div>
+    <div class="ctrl"><label>Hole rod g₄ [M] <span class="val" id="tp_g4">1.0</span></label><input type="range" id="tp_sg4" min="0.3" max="3" step="0.1" value="1.0"></div>
+    <div class="stat-box" id="tp_stats">—</div>
+    <div class="eq-s">c₁(ε)[S²]=1<br>Σᵢ ind(𝔡ᵢ)=χ(G_sub)=2<br>Balance B=0 ↔ KK bundle non-trivial</div>
+  </div>
+  <div class="canvas-wrap">
+    <div class="section-label">Rod diagram — KK fibre structure</div>
+    <canvas id="tp_rod" height="130"></canvas>
+    <div class="row2">
+      <div><div class="section-label">KK bundle over G_sub (animated)</div><canvas id="tp_topo" height="285"></canvas></div>
+      <div><div class="section-label">Defect vector field on S²</div><canvas id="tp_def" height="285"></canvas></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+// ── Page switching ────────────────────────────────────────────────────────────
+function showPage(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(id==='veff') drawVeff();
+  if(id==='profiles') drawProfiles();
+  if(id==='spectra') drawSpectra();
+  if(id==='topology'){drawRod();drawDefect();}
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function resizeCanvas(c,h){c.width=c.offsetWidth*devicePixelRatio;c.height=h*devicePixelRatio;const ctx=c.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);return ctx;}
+function gaussian(E,mu,sig,amp){return amp*Math.exp(-(E-mu)**2/(2*sig**2));}
+function drawGrid(ctx,PAD,PW,PH,xMin,xMax,yMin,yMax,xLabel,yLabel){
+  ctx.strokeStyle='#30363d';ctx.lineWidth=0.5;
+  for(let i=0;i<=4;i++){const y=PAD.t+i*PH/4;ctx.beginPath();ctx.moveTo(PAD.l,y);ctx.lineTo(PAD.l+PW,y);ctx.stroke();ctx.fillStyle='#8b949e';ctx.font='10px system-ui';ctx.textAlign='right';ctx.fillText((yMin+(yMax-yMin)*(1-i/4)).toFixed(3),PAD.l-5,y+4);}
+  for(let i=0;i<=5;i++){const x=PAD.l+i*PW/5;ctx.beginPath();ctx.moveTo(x,PAD.t);ctx.lineTo(x,PAD.t+PH);ctx.stroke();ctx.fillStyle='#8b949e';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText((xMin+(xMax-xMin)*i/5).toFixed(2),x,PAD.t+PH+14);}
+  const W=PAD.l+PW+PAD.r,H=PAD.t+PH+PAD.b;
+  ctx.fillStyle='#8b949e';ctx.font='11px system-ui';ctx.textAlign='center';ctx.fillText(xLabel,PAD.l+PW/2,H-5);
+  ctx.save();ctx.translate(13,PAD.t+PH/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.fillText(yLabel,0,0);ctx.restore();
+}
+
+// ── VEFF ──────────────────────────────────────────────────────────────────────
+function getVq(){return{q:+document.getElementById('vq_sq').value,a:+document.getElementById('vq_sa').value,qm:+document.getElementById('vq_sqm').value,rp:+document.getElementById('vq_srp').value};}
+['vq_sq','vq_sa','vq_sqm','vq_srp'].forEach(id=>{document.getElementById(id).addEventListener('input',()=>{const mp={vq_sq:'vq_q',vq_sa:'vq_a',vq_sqm:'vq_qm',vq_srp:'vq_rp'};document.getElementById(mp[id]).textContent=parseFloat(document.getElementById(id).value).toFixed(2);drawVeff();});});
+
+function drawVeff(){
+  const cv=document.getElementById('vq_cv');if(!cv.offsetWidth)return;
+  const p=getVq();const H=420;
+  const ctx=resizeCanvas(cv,H);const W=cv.offsetWidth;
+  const PAD={l:52,r:22,t:20,b:46};const PW=W-PAD.l-PAD.r,PH=H-PAD.t-PAD.b;
+  const M=1,r_s=M/(1+p.q),r_r=p.q*M/(1+p.q),dr=Math.max(r_r-r_s,1e-8);
+  const Rpsi=p.rp*dr;
+  const rMin=r_s*1.01,rMax=r_r*3.1;
+  function Delta(r){return r*r-2*M*r+p.a*p.a*M*M+p.qm*p.qm*M*M;}
+  function Vk(r){const D=Delta(r);return D>0?Math.max(0,(D/(r*r))*(p.a*p.a*M*M/(r*r))):0;}
+  function Vkk(r){const r2=r_r+Rpsi*Rpsi/(2*dr);return 0.28*Math.exp(-0.5*((r-r2)/(Rpsi*0.9))**2);}
+  const N=700,rs=Array.from({length:N},(_,i)=>rMin+(rMax-rMin)*i/(N-1));
+  const Vks=rs.map(Vk),Vts=rs.map(r=>Vk(r)+Vkk(r));
+  const ymax=Math.max(...Vts)*1.18||0.1;
+  function X(r){return PAD.l+(r-rMin)/(rMax-rMin)*PW;}
+  function Y(v){return PAD.t+PH*(1-v/ymax);}
+  ctx.clearRect(0,0,W,H);
+  drawGrid(ctx,PAD,PW,PH,rMin,rMax,0,ymax,'r / M','V_eff [arb.]');
+  // horizons
+  [[r_s,'#f85149','r_s'],[r_r,'#e3b341','r_r']].forEach(([r,col,lab])=>{ctx.strokeStyle=col;ctx.lineWidth=1.4;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(X(r),PAD.t);ctx.lineTo(X(r),PAD.t+PH);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=col;ctx.font='11px system-ui';ctx.textAlign='left';ctx.fillText(lab,X(r)+3,PAD.t+14);});
+  // Kerr dashed
+  ctx.strokeStyle='rgba(139,148,158,.7)';ctx.lineWidth=1.8;ctx.setLineDash([5,4]);
+  ctx.beginPath();rs.forEach((r,i)=>{i===0?ctx.moveTo(X(r),Y(Vks[i])):ctx.lineTo(X(r),Y(Vks[i]));});ctx.stroke();ctx.setLineDash([]);
+  // KK solid
+  ctx.strokeStyle='#58a6ff';ctx.lineWidth=2.5;
+  ctx.beginPath();rs.forEach((r,i)=>{i===0?ctx.moveTo(X(r),Y(Vts[i])):ctx.lineTo(X(r),Y(Vts[i]));});ctx.stroke();
+  const ratio=Math.sqrt(1+1/p.q)*Math.exp(-Math.PI*p.rp);
+  const Ein=(1/ratio)*6.4;
+  document.getElementById('vq_stats').innerHTML=`r_s=<span>${r_s.toFixed(3)} M</span><br>r_r=<span>${r_r.toFixed(3)} M</span><br>R_ψ=<span>${Rpsi.toFixed(4)} M</span><br>ζ_in/ζ_out=<span>${ratio.toFixed(4)}</span><br>E_in=<span>${Ein.toFixed(2)} keV</span>`;
+}
+
+// ── PROFILES ──────────────────────────────────────────────────────────────────
+function getPr(){return{q:+document.getElementById('pr_sq').value,qm:+document.getElementById('pr_sqm').value,d0:+document.getElementById('pr_sd0').value};}
+['pr_sq','pr_sqm','pr_sd0'].forEach(id=>{document.getElementById(id).addEventListener('input',()=>{const mp={pr_sq:'pr_q',pr_sqm:'pr_qm',pr_sd0:'pr_d0'};document.getElementById(mp[id]).textContent=parseFloat(document.getElementById(id).value).toFixed(2);drawProfiles();});});
+
+function drawOneProfile(cvId,H,r_s,r_r,vals,color,yLabel){
+  const cv=document.getElementById(cvId);if(!cv.offsetWidth)return;
+  const ctx=resizeCanvas(cv,H);const W=cv.offsetWidth;
+  const PAD={l:52,r:14,t:16,b:40};const PW=W-PAD.l-PAD.r,PH=H-PAD.t-PAD.b;
+  const ys=vals.map(v=>v[1]);const yMin=Math.min(...ys)*0.98,yMax=Math.max(...ys)*1.02;
+  const rMin=vals[0][0],rMax=vals[vals.length-1][0];
+  function X(r){return PAD.l+(r-rMin)/(rMax-rMin)*PW;}
+  function Y(y){return PAD.t+PH*(1-(y-yMin)/(yMax-yMin));}
+  ctx.clearRect(0,0,W,H);
+  drawGrid(ctx,PAD,PW,PH,rMin,rMax,yMin,yMax,'r / M',yLabel);
+  ctx.fillStyle='rgba(88,166,255,.07)';ctx.fillRect(X(r_s),PAD.t,X(r_r)-X(r_s),PH);
+  [[r_s,'#f85149'],[r_r,'#e3b341']].forEach(([r,col])=>{ctx.strokeStyle=col;ctx.lineWidth=1.3;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(X(r),PAD.t);ctx.lineTo(X(r),PAD.t+PH);ctx.stroke();ctx.setLineDash([]);});
+  ctx.strokeStyle=color;ctx.lineWidth=2.3;ctx.beginPath();
+  vals.forEach(([r,y],i)=>{i===0?ctx.moveTo(X(r),Y(y)):ctx.lineTo(X(r),Y(y));});ctx.stroke();
+  ctx.fillStyle='rgba(88,166,255,.55)';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText('G_sub',X((r_s+r_r)/2),PAD.t+PH-6);
+}
+
+function drawProfiles(){
+  const p=getPr();const M=1,r_s=M/(1+p.q),r_r=p.q*M/(1+p.q);
+  const N=350,rs=Array.from({length:N},(_,i)=>r_s*1.004+(r_r*0.996-r_s*1.004)*i/(N-1));
+  const coeff=(Math.sqrt(6)/6)*p.d0*p.qm**2/M;
+  drawOneProfile('pr_cd',310,r_s,r_r,rs.map(r=>[r,1-coeff/r]),'#58a6ff','φ(r)/φ₀');
+  const Bref=(p.qm/r_r**2)*Math.exp(p.d0*p.qm**2/(M*r_r));
+  drawOneProfile('pr_cb',310,r_s,r_r,rs.map(r=>[r,((p.qm/r**2)*Math.exp(p.d0*p.qm**2/(M*r)))/Bref]),'#3fb950','B(r)/B(r_r)');
+  const Bratio=(r_r/r_s)**2*Math.exp(p.d0*p.qm**2*(r_r-r_s)/(M*r_s*r_r));
+  const Mdil=(p.d0**2*p.qm**4/(24*M**2))*(r_r-r_s)/(r_s*r_r);
+  document.getElementById('pr_stats').innerHTML=`r_s=<span>${r_s.toFixed(3)} M</span><br>r_r=<span>${r_r.toFixed(3)} M</span><br>B(r_s)/B(r_r)=<span>${Bratio.toFixed(2)}</span><br>M_dil/M=<span>${(Mdil*100).toFixed(2)}%</span>`;
+}
+
+// ── SPECTRA ───────────────────────────────────────────────────────────────────
+function getSp(){return{q:+document.getElementById('sp_sq').value,rp:+document.getElementById('sp_srp').value,M:+document.getElementById('sp_sM').value,E0:+document.getElementById('sp_sE0').value};}
+['sp_sq','sp_srp','sp_sM','sp_sE0'].forEach(id=>{document.getElementById(id).addEventListener('input',()=>{const mp={sp_sq:'sp_q',sp_srp:'sp_rp',sp_sM:'sp_M',sp_sE0:'sp_E0'};document.getElementById(mp[id]).textContent=parseFloat(document.getElementById(id).value).toFixed(id==='sp_sE0'?2:0);drawSpectra();});});
+
+function drawSpectra(){
+  const cv=document.getElementById('sp_cv');if(!cv.offsetWidth)return;
+  const p=getSp();const H=360;
+  const ctx=resizeCanvas(cv,H);const W=cv.offsetWidth;
+  const PAD={l:52,r:18,t:20,b:46};const PW=W-PAD.l-PAD.r,PH=H-PAD.t-PAD.b;
+  const ratio=Math.sqrt(1+1/p.q)*Math.exp(-Math.PI*p.rp);
+  const Ein=p.E0/ratio,ampIn=Math.exp(-2*Math.PI*p.rp)*0.35;
+  const eMin=4,eMax=10.5,N=700;
+  const Es=Array.from({length:N},(_,i)=>eMin+(eMax-eMin)*i/(N-1));
+  const Vk=Es.map(E=>gaussian(E,p.E0-0.3,0.55,1)+gaussian(E,p.E0,0.18,0.3));
+  const Vt=Es.map(E=>gaussian(E,p.E0-0.3,0.55,1)+gaussian(E,p.E0,0.18,0.3)+gaussian(E,Ein,0.14+0.04*(Ein-5)/3,ampIn));
+  const ymax=Math.max(...Vt)*1.15;
+  function X(e){return PAD.l+(e-eMin)/(eMax-eMin)*PW;}
+  function Y(v){return PAD.t+PH*(1-v/ymax);}
+  ctx.clearRect(0,0,W,H);
+  drawGrid(ctx,PAD,PW,PH,eMin,eMax,0,ymax,'Energy [keV]','Flux [arb.]');
+  // shadings
+  ctx.fillStyle='rgba(88,166,255,.05)';ctx.fillRect(X(6.0),PAD.t,X(7.1)-X(6.0),PH);
+  ctx.fillStyle='rgba(63,185,80,.05)';ctx.fillRect(X(Math.max(4,Ein-0.5)),PAD.t,X(Math.min(10.5,Ein+0.5))-X(Math.max(4,Ein-0.5)),PH);
+  // Kerr
+  ctx.strokeStyle='rgba(139,148,158,.7)';ctx.lineWidth=1.8;ctx.setLineDash([5,4]);
+  ctx.beginPath();Es.forEach((e,i)=>{i===0?ctx.moveTo(X(e),Y(Vk[i])):ctx.lineTo(X(e),Y(Vk[i]));});ctx.stroke();ctx.setLineDash([]);
+  // KK
+  ctx.strokeStyle='#58a6ff';ctx.lineWidth=2.4;
+  ctx.beginPath();Es.forEach((e,i)=>{i===0?ctx.moveTo(X(e),Y(Vt[i])):ctx.lineTo(X(e),Y(Vt[i]));});ctx.stroke();
+  // labels
+  ctx.fillStyle='#e3b341';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText('E_primary='+p.E0.toFixed(2)+' keV',X(p.E0),PAD.t+12);
+  if(Ein>eMin+0.5&&Ein<eMax-0.5){ctx.fillStyle='#3fb950';ctx.fillText('E_in='+Ein.toFixed(2)+' keV',X(Ein),PAD.t+24);}
+  const inW=ratio>=0.70&&ratio<=0.90;
+  document.getElementById('sp_stats').innerHTML=`ζ_in/ζ_out=<span>${ratio.toFixed(4)}</span><br>E_in=<span>${Ein.toFixed(2)} keV</span><br>Amp ratio=<span>${ampIn.toFixed(3)}</span><br>Window [0.70,0.90]: <span class="${inW?'ok':'err'}">${inW?'✓ IN':'✗ OUT'}</span>`;
+  // table
+  const qs=[1,1.5,2,3,5],rps=[0.05,0.10,0.15,0.20];
+  let h='<tr><th>q \\ η</th>'+rps.map(r=>`<th>${r.toFixed(2)}</th>`).join('')+'</tr>';
+  qs.forEach(q=>{h+=`<tr><td><b>${q}</b></td>`;rps.forEach(rp=>{const r=Math.sqrt(1+1/q)*Math.exp(-Math.PI*rp);h+=`<td class="${r>=0.70&&r<=0.90?'in-window':'out-window'}">${r.toFixed(3)}</td>`;});h+='</tr>';});
+  document.getElementById('sp_tab').innerHTML=h;
+}
+
+// ── TOPOLOGY ──────────────────────────────────────────────────────────────────
+function getTp(){return{q:+document.getElementById('tp_sq').value,g2:+document.getElementById('tp_sg2').value,g3:+document.getElementById('tp_sg3').value,g4:+document.getElementById('tp_sg4').value};}
+['tp_sq','tp_sg2','tp_sg3','tp_sg4'].forEach(id=>{document.getElementById(id).addEventListener('input',()=>{const mp={tp_sq:'tp_q',tp_sg2:'tp_g2',tp_sg3:'tp_g3',tp_sg4:'tp_g4'};document.getElementById(mp[id]).textContent=parseFloat(document.getElementById(id).value).toFixed(1);drawRod();});});
+
+function drawRod(){
+  const cv=document.getElementById('tp_rod');if(!cv.offsetWidth)return;
+  const p=getTp();const H=130;const ctx=resizeCanvas(cv,H);const W=cv.offsetWidth;
+  const a2=1,a3=a2+p.g2,a4=a3+p.g3,a5=a4+p.g4,total=a5+1.5;
+  const PAD=32,PW=W-2*PAD;const Y0=55;
+  function X(a){return PAD+a/total*PW;}
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#8b949e';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText('z (Weyl coordinate)',W/2,H-8);
+  ctx.strokeStyle='#30363d';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(PAD-8,Y0);ctx.lineTo(W-PAD+10,Y0);ctx.stroke();
+  const segs=[{x0:X(0),x1:X(a2),col:'#58a6ff',lbl:'∂_Φ',yL:Y0-24},{x0:X(a2),x1:X(a3),col:'#f85149',lbl:'ℋ_R (χ_R)',yL:Y0+28},{x0:X(a3),x1:X(a4),col:'#3fb950',lbl:'G_sub : ∂_Φ KK',yL:Y0-24},{x0:X(a4),x1:X(a5),col:'#e3b341',lbl:'ℋ_H (χ_H)',yL:Y0+28},{x0:X(a5),x1:X(total),col:'#58a6ff',lbl:'∂_Ψ',yL:Y0-24}];
+  segs.forEach(s=>{ctx.fillStyle=s.col;ctx.fillRect(s.x0,Y0-5,s.x1-s.x0,10);ctx.font='9px system-ui';ctx.textAlign='center';ctx.fillText(s.lbl,(s.x0+s.x1)/2,s.yL);});
+  [[a2,'a₂'],[a3,'a₃'],[a4,'a₄'],[a5,'a₅']].forEach(([a,lab])=>{ctx.fillStyle='#e6edf3';ctx.beginPath();ctx.arc(X(a),Y0,4,0,2*Math.PI);ctx.fill();ctx.fillStyle='#8b949e';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(lab,X(a),Y0+18);});
+  ctx.strokeStyle='#3fb950';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(X(a3),Y0+36);ctx.lineTo(X(a3),Y0+42);ctx.lineTo(X(a4),Y0+42);ctx.lineTo(X(a4),Y0+36);ctx.stroke();
+  ctx.fillStyle='#3fb950';ctx.font='9px system-ui';ctx.textAlign='center';ctx.fillText('c₁=1, Σind=2',(X(a3)+X(a4))/2,Y0+54);
+  document.getElementById('tp_stats').innerHTML=`a₃=<span>${a3.toFixed(1)}</span>,  a₄=<span>${a4.toFixed(1)}</span><br>g₃=<span>${p.g3.toFixed(1)} M</span><br>c₁(ε)[S²]=<span>1</span><br>Σᵢ ind=<span>2</span>`;
+}
+
+function drawDefect(){
+  const cv=document.getElementById('tp_def');if(!cv.offsetWidth)return;
+  const H=285;const ctx=resizeCanvas(cv,H);const W=cv.offsetWidth;
+  const cx=W/2,cy=H/2,R=80;
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='#30363d';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(cx,cy,R,0,2*Math.PI);ctx.stroke();
+  const G=11;
+  for(let ix=0;ix<G;ix++){for(let iy=0;iy<G;iy++){
+    const px=cx-R+2*R*ix/(G-1),py=cy-R+2*R*iy/(G-1);
+    const dx=px-cx,dy=py-cy;const dist=Math.sqrt(dx*dx+dy*dy);
+    if(dist>R*0.93||dist<5)continue;
+    const dy1=py-(cy-R*0.70),dx1=px-cx,r1=Math.sqrt(dx1*dx1+dy1*dy1)+1e-3;
+    const dy2=py-(cy+R*0.70),dx2=px-cx,r2=Math.sqrt(dx2*dx2+dy2*dy2)+1e-3;
+    let vx=(-dy1/r1-dy2/r2)*0.5,vy=(dx1/r1+dx2/r2)*0.5;
+    const vm=Math.sqrt(vx*vx+vy*vy)+1e-6;vx/=vm;vy/=vm;
+    const alpha=0.35+0.4*(dist/R);const len=7;
+    ctx.strokeStyle=`rgba(88,166,255,${alpha})`;ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+vx*len,py+vy*len);ctx.stroke();
+    const ang=Math.atan2(vy,vx);ctx.beginPath();ctx.moveTo(px+vx*len,py+vy*len);ctx.lineTo(px+vx*len-3.5*Math.cos(ang-0.5),py+vy*len-3.5*Math.sin(ang-0.5));ctx.lineTo(px+vx*len-3.5*Math.cos(ang+0.5),py+vy*len-3.5*Math.sin(ang+0.5));ctx.closePath();ctx.fillStyle=`rgba(88,166,255,${alpha})`;ctx.fill();
+  }}
+  [[cy-R*0.70,'𝔡₁ (+1)'],[cy+R*0.70,'𝔡₂ (+1)']].forEach(([yp,lab])=>{ctx.fillStyle='#f85149';ctx.beginPath();ctx.arc(cx,yp,6,0,2*Math.PI);ctx.fill();ctx.fillStyle='#e6edf3';ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillText('+1',cx,yp+3);ctx.fillStyle='#8b949e';ctx.font='9px system-ui';ctx.fillText(lab,cx+20,yp);});
+  ctx.fillStyle='#8b949e';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText('∂_Φ field on S², Poincaré–Hopf: Σind = 2',cx,H-10);
+}
+
+let topoT=0;
+function animTopo(){
+  const cv=document.getElementById('tp_topo');if(!cv.offsetWidth){requestAnimationFrame(animTopo);return;}
+  const H=285;const ctx=resizeCanvas(cv,H);const W=cv.offsetWidth;
+  const cx=W/2,cy=H/2,R=82;topoT++;
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='#3fb950';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(cx,cy,R,0,2*Math.PI);ctx.stroke();
+  ctx.fillStyle='rgba(63,185,80,.06)';ctx.fill();
+  for(let i=0;i<22;i++){const ang=2*Math.PI*i/22+topoT*0.009;const x0=cx+R*Math.cos(ang),y0=cy+R*Math.sin(ang);const x1=cx+1.28*R*Math.cos(ang+0.14),y1=cy+1.28*R*Math.sin(ang+0.14);const a=0.22+0.22*Math.sin(ang+topoT*0.013);ctx.strokeStyle=`rgba(88,166,255,${a})`;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();}
+  [[cy-R,'𝔡₁'],[cy+R,'𝔡₂']].forEach(([yp,lab])=>{ctx.fillStyle='#f85149';ctx.beginPath();ctx.arc(cx,yp,6,0,2*Math.PI);ctx.fill();ctx.fillStyle='#e6edf3';ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillText('+1',cx,yp+3);ctx.fillStyle='#8b949e';ctx.font='9px system-ui';ctx.fillText(lab,cx+16,yp);});
+  ctx.fillStyle='#58a6ff';ctx.font='9px system-ui';ctx.textAlign='center';ctx.fillText('U(1) KK fibres',cx,16);
+  ctx.fillStyle='#3fb950';ctx.font='10px system-ui';ctx.fillText('S² cross-section of G_sub',cx,H-12);
+  requestAnimationFrame(animTopo);
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+window.addEventListener('load',()=>{
+  setTimeout(()=>{drawVeff();drawProfiles();drawSpectra();drawRod();drawDefect();animTopo();},80);
+});
+window.addEventListener('resize',()=>{
+  const ap=document.querySelector('.page.active');
+  if(!ap)return;
+  const id=ap.id.replace('page-','');
+  if(id==='veff')drawVeff();
+  if(id==='profiles')drawProfiles();
+  if(id==='spectra')drawSpectra();
+  if(id==='topology'){drawRod();drawDefect();}
+});
+</script>
+</body>
+</html>

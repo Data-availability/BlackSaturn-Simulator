@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Topology &amp; Rod Diagram — BlackSaturn Simulator</title>
+<style>
+:root{--bg:#0d1117;--surface:#161b22;--border:#30363d;--accent:#58a6ff;--accent2:#e3b341;--accent3:#3fb950;--text:#e6edf3;--muted:#8b949e;--danger:#f85149}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 28px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:100}
+header h1{font-size:1rem;font-weight:600;color:var(--accent)}
+nav{margin-left:auto;display:flex;gap:4px}
+nav a{padding:5px 12px;border-radius:6px;font-size:.8rem;color:var(--muted);text-decoration:none;transition:.15s}
+nav a:hover,nav a.active{background:var(--accent);color:#0d1117;font-weight:600}
+.layout{display:grid;grid-template-columns:270px 1fr;gap:0;min-height:calc(100vh - 50px)}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:20px;overflow-y:auto}
+.sidebar h2{font-size:.88rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:16px}
+.ctrl{margin-bottom:16px}
+.ctrl label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:5px}
+.ctrl .val{float:right;color:var(--accent);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+.stat-box{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:12px;font-size:.8rem;line-height:2.0;margin-top:4px}
+.stat-box span{color:var(--accent2)}
+.eq{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:11px 14px;font-family:monospace;font-size:.78rem;color:var(--accent2);line-height:1.8;margin-top:14px}
+.canvas-wrap{padding:22px;display:flex;flex-direction:column;gap:16px}
+canvas{background:var(--surface);border-radius:10px;border:1px solid var(--border);width:100%}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.section-label{font-size:.82rem;color:var(--muted);font-weight:600;padding:4px 0 2px}
+</style>
+</head>
+<body>
+<header>
+  <h1>⬡ BlackSaturn — Topology &amp; Rod Diagram</h1>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="veff.html">Potential</a>
+    <a href="profiles.html">Profiles</a>
+    <a href="spectra.html">Spectra</a>
+    <a href="topology.html" class="active">Topology</a>
+  </nav>
+</header>
+<div class="layout">
+  <div class="sidebar">
+    <h2>Parameters</h2>
+    <div class="ctrl">
+      <label>Mass ratio q <span class="val" id="v_q">2.0</span></label>
+      <input type="range" id="s_q" min="1" max="5" step="0.1" value="2.0">
+    </div>
+    <div class="ctrl">
+      <label>Spin a/M <span class="val" id="v_a">0.95</span></label>
+      <input type="range" id="s_a" min="0.0" max="0.998" step="0.01" value="0.95">
+    </div>
+    <div class="ctrl">
+      <label>Separation g₃ = a₄−a₃ [M] <span class="val" id="v_g3">2.0</span></label>
+      <input type="range" id="s_g3" min="0.5" max="5" step="0.1" value="2.0">
+    </div>
+    <div class="ctrl">
+      <label>Ring rod length g₂ [M] <span class="val" id="v_g2">1.0</span></label>
+      <input type="range" id="s_g2" min="0.3" max="3" step="0.1" value="1.0">
+    </div>
+    <div class="ctrl">
+      <label>Hole rod length g₄ [M] <span class="val" id="v_g4">1.0</span></label>
+      <input type="range" id="s_g4" min="0.3" max="3" step="0.1" value="1.0">
+    </div>
+    <div class="stat-box" id="stats">—</div>
+    <div class="eq">
+      c₁(ε)[S²] = (1/2π)∮F = 1<br><br>
+      Poincaré–Hopf:<br>
+      Σᵢ ind(𝔡ᵢ) = χ(G_sub) = 2<br><br>
+      Balance: B = 0 ↔ no conical strut<br>
+      ↔ KK bundle non-trivial
+    </div>
+  </div>
+  <div class="canvas-wrap">
+    <div class="section-label">Rod diagram (Weyl z-axis) — KK fibre structure</div>
+    <canvas id="cv_rod" height="140"></canvas>
+    <div class="row2">
+      <div>
+        <div class="section-label">KK bundle topology over G_sub (animated)</div>
+        <canvas id="cv_topo" height="300"></canvas>
+      </div>
+      <div>
+        <div class="section-label">Defect vector field on S² cross-section</div>
+        <canvas id="cv_defect" height="300"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+// ── resize all canvases ──────────────────────────────────────────────────────
+function resizeAll(){
+  ['cv_rod','cv_topo','cv_defect'].forEach(id=>{
+    const c=document.getElementById(id);
+    const h=id==='cv_rod'?140:300;
+    c.width=c.offsetWidth*devicePixelRatio;
+    c.height=h*devicePixelRatio;
+    c.getContext('2d').scale(devicePixelRatio,devicePixelRatio);
+  });
+}
+window.addEventListener('resize',()=>{resizeAll();draw();});
+resizeAll();
+
+function getP(){return{q:+document.getElementById('s_q').value,a:+document.getElementById('s_a').value,g2:+document.getElementById('s_g2').value,g3:+document.getElementById('s_g3').value,g4:+document.getElementById('s_g4').value};}
+['s_q','s_a','s_g2','s_g3','s_g4'].forEach(id=>{
+  const el=document.getElementById(id);
+  el.addEventListener('input',()=>{
+    const mp={s_q:'v_q',s_a:'v_a',s_g2:'v_g2',s_g3:'v_g3',s_g4:'v_g4'};
+    document.getElementById(mp[id]).textContent=parseFloat(el.value).toFixed(1);
+    draw();
+  });
+});
+
+let animT=0;let animReq=null;
+
+// ── ROD DIAGRAM ──────────────────────────────────────────────────────────────
+function drawRod(p){
+  const cv=document.getElementById('cv_rod');
+  const ctx=cv.getContext('2d');
+  const W=cv.offsetWidth,H=140;
+  ctx.clearRect(0,0,W,H);
+
+  // positions
+  const g1=1,g5=1;
+  const a1=0,a2=g1,a3=a2+p.g2,a4=a3+p.g3,a5=a4+p.g4,a6=a5+g5;
+  const total=a6+1;
+  const PAD=36,PW=W-2*PAD;
+  function X(a){return PAD+a/total*PW;}
+  const Y0=70;const ROD_H=10;
+
+  // axis label
+  ctx.fillStyle='#8b949e';ctx.font='11px system-ui';ctx.textAlign='center';
+  ctx.fillText('z  (Weyl coordinate)',W/2,H-8);
+
+  // axis arrow
+  ctx.strokeStyle='#30363d';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(PAD-10,Y0);ctx.lineTo(W-PAD+16,Y0);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(W-PAD+10,Y0-4);ctx.lineTo(W-PAD+16,Y0);ctx.lineTo(W-PAD+10,Y0+4);ctx.fill();
+
+  // segments
+  const segs=[
+    {x0:X(0),x1:X(a2),col:'#58a6ff',label:'∂_Φ (outer left)',yL:Y0-28},
+    {x0:X(a2),x1:X(a3),col:'#f85149',label:'ring ℋ_R (χ_R)',yL:Y0+32},
+    {x0:X(a3),x1:X(a4),col:'#3fb950',label:'G_sub : ∂_Φ KK fibre',yL:Y0-28},
+    {x0:X(a4),x1:X(a5),col:'#e3b341',label:'soliton ℋ_H (χ_H)',yL:Y0+32},
+    {x0:X(a5),x1:X(total),col:'#58a6ff',label:'∂_Ψ (outer right)',yL:Y0-28},
+  ];
+  segs.forEach(s=>{
+    ctx.fillStyle=s.col;
+    ctx.fillRect(s.x0,Y0-ROD_H/2,s.x1-s.x0,ROD_H);
+    ctx.fillStyle=s.col;ctx.font='10px system-ui';ctx.textAlign='center';
+    ctx.fillText(s.label,(s.x0+s.x1)/2,s.yL);
+  });
+
+  // endpoints
+  [[a2,'a₂'],[a3,'a₃'],[a4,'a₄'],[a5,'a₅']].forEach(([a,lab])=>{
+    ctx.fillStyle='#e6edf3';ctx.beginPath();ctx.arc(X(a),Y0,5,0,2*Math.PI);ctx.fill();
+    ctx.fillStyle='#8b949e';ctx.font='11px system-ui';ctx.textAlign='center';
+    ctx.fillText(lab,X(a),Y0+22);
+  });
+
+  // KK bundle bracket
+  ctx.strokeStyle='#3fb950';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(X(a3),Y0+42);ctx.lineTo(X(a3),Y0+50);
+  ctx.lineTo(X(a4),Y0+50);ctx.lineTo(X(a4),Y0+42);ctx.stroke();
+  ctx.fillStyle='#3fb950';ctx.font='10px system-ui';ctx.textAlign='center';
+  ctx.fillText('c₁ = 1,  Σ ind = 2',(X(a3)+X(a4))/2,Y0+62);
+
+  document.getElementById('stats').innerHTML=
+    `a₂ = <span>${a2.toFixed(1)}</span>,  a₃ = <span>${a3.toFixed(1)}</span><br>`+
+    `a₄ = <span>${a4.toFixed(1)}</span>,  a₅ = <span>${a5.toFixed(1)}</span><br>`+
+    `g₃ (separation) = <span>${p.g3.toFixed(1)} M</span><br>`+
+    `c₁(ℰ)[S²] = <span>1</span><br>`+
+    `Σᵢ ind(𝔡ᵢ) = <span>2</span>  (χ(G_sub)=2)`;
+}
+
+// ── KK BUNDLE ANIMATION ──────────────────────────────────────────────────────
+function drawTopo(t){
+  const cv=document.getElementById('cv_topo');
+  const ctx=cv.getContext('2d');
+  const W=cv.offsetWidth,H=300;
+  ctx.clearRect(0,0,W,H);
+
+  const cx=W/2,cy=H/2,R=90;
+  // outer circle = S² cross-section of G_sub
+  ctx.strokeStyle='#3fb950';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(cx,cy,R,0,2*Math.PI);ctx.stroke();
+  ctx.fillStyle='rgba(63,185,80,0.06)';ctx.fill();
+
+  // KK fibre lines (animated rotation)
+  const N=24;
+  for(let i=0;i<N;i++){
+    const angle=2*Math.PI*i/N+t*0.008;
+    const x0=cx+R*Math.cos(angle),y0=cy+R*Math.sin(angle);
+    const x1=cx+1.3*R*Math.cos(angle+0.15),y1=cy+1.3*R*Math.sin(angle+0.15);
+    const alpha=0.25+0.25*Math.sin(angle+t*0.012);
+    ctx.strokeStyle=`rgba(88,166,255,${alpha})`;ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+  }
+
+  // north defect
+  ctx.fillStyle='#f85149';
+  ctx.beginPath();ctx.arc(cx,cy-R,7,0,2*Math.PI);ctx.fill();
+  ctx.fillStyle='#e6edf3';ctx.font='bold 10px system-ui';ctx.textAlign='center';
+  ctx.fillText('+1',cx,cy-R+4);
+  ctx.fillStyle='#8b949e';ctx.font='10px system-ui';ctx.fillText('𝔡₁',cx+16,cy-R);
+
+  // south defect
+  ctx.fillStyle='#f85149';
+  ctx.beginPath();ctx.arc(cx,cy+R,7,0,2*Math.PI);ctx.fill();
+  ctx.fillStyle='#e6edf3';ctx.font='bold 10px system-ui';ctx.textAlign='center';
+  ctx.fillText('+1',cx,cy+R+4);
+  ctx.fillStyle='#8b949e';ctx.font='10px system-ui';ctx.fillText('𝔡₂',cx+16,cy+R);
+
+  // labels
+  ctx.fillStyle='#3fb950';ctx.font='11px system-ui';ctx.textAlign='center';
+  ctx.fillText('S² cross-section of G_sub',cx,H-14);
+  ctx.fillStyle='#58a6ff';ctx.font='10px system-ui';
+  ctx.fillText('U(1) KK fibres (rotating)',cx,18);
+}
+
+// ── DEFECT VECTOR FIELD ──────────────────────────────────────────────────────
+function drawDefect(){
+  const cv=document.getElementById('cv_defect');
+  const ctx=cv.getContext('2d');
+  const W=cv.offsetWidth,H=300;
+  ctx.clearRect(0,0,W,H);
+
+  const cx=W/2,cy=H/2,R=85;
+  // sphere outline
+  ctx.strokeStyle='#30363d';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(cx,cy,R,0,2*Math.PI);ctx.stroke();
+
+  // vector field: wrapping around north (+1) and south (+1) poles
+  const G=12;
+  for(let ix=0;ix<G;ix++){
+    for(let iy=0;iy<G;iy++){
+      const px=cx-R+2*R*ix/(G-1);
+      const py=cy-R+2*R*iy/(G-1);
+      const dx=px-cx,dy=py-cy;
+      const dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist>R*0.95||dist<4)continue;
+
+      // vector field: v = tangent around north + south defects combined
+      // index +1 at (0,−R) and (0,+R) → v ~ (-dy_1/r1 + −dy_2/r2, dx_1/r1 + dx_2/r2)
+      const dy1=py-(cy-R*0.72),dx1=px-cx;
+      const r1=Math.sqrt(dx1*dx1+dy1*dy1)+1e-3;
+      const dy2=py-(cy+R*0.72),dx2=px-cx;
+      const r2=Math.sqrt(dx2*dx2+dy2*dy2)+1e-3;
+      let vx=(-dy1/r1-dy2/r2)*0.5;
+      let vy=(dx1/r1+dx2/r2)*0.5;
+      const vmag=Math.sqrt(vx*vx+vy*vy)+1e-6;
+      vx/=vmag;vy/=vmag;
+      const len=7.5;
+      const alpha=0.4+0.4*(dist/R);
+      ctx.strokeStyle=`rgba(88,166,255,${alpha})`;ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+vx*len,py+vy*len);ctx.stroke();
+      // arrowhead
+      const ang=Math.atan2(vy,vx);
+      ctx.beginPath();
+      ctx.moveTo(px+vx*len,py+vy*len);
+      ctx.lineTo(px+vx*len-4*Math.cos(ang-0.5),py+vy*len-4*Math.sin(ang-0.5));
+      ctx.lineTo(px+vx*len-4*Math.cos(ang+0.5),py+vy*len-4*Math.sin(ang+0.5));
+      ctx.closePath();ctx.fillStyle=`rgba(88,166,255,${alpha})`;ctx.fill();
+    }
+  }
+
+  // defect markers
+  [[cy-R*0.72,'𝔡₁ (+1)'],[cy+R*0.72,'𝔡₂ (+1)']].forEach(([yp,lab])=>{
+    ctx.fillStyle='#f85149';ctx.beginPath();ctx.arc(cx,yp,7,0,2*Math.PI);ctx.fill();
+    ctx.fillStyle='#e6edf3';ctx.font='bold 10px system-ui';ctx.textAlign='center';
+    ctx.fillText('+1',cx,yp+4);
+    ctx.fillStyle='#8b949e';ctx.font='10px system-ui';ctx.fillText(lab,cx+22,yp);
+  });
+
+  ctx.fillStyle='#8b949e';ctx.font='11px system-ui';ctx.textAlign='center';
+  ctx.fillText('∂_Φ vector field on S² — Poincaré–Hopf: Σ ind = 2',cx,H-12);
+}
+
+function draw(){
+  const p=getP();
+  drawRod(p);
+  drawDefect();
+}
+draw();
+
+// animate topo canvas
+function animate(){
+  animT++;
+  drawTopo(animT);
+  animReq=requestAnimationFrame(animate);
+}
+animate();
+</script>
+</body>
+</html>

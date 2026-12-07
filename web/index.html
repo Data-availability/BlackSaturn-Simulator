@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BlackSaturn Simulator — Five-Dimensional KK Black Saturn</title>
+<style>
+:root {
+  --bg: #0d1117; --surface: #161b22; --border: #30363d;
+  --accent: #58a6ff; --accent2: #e3b341; --accent3: #3fb950;
+  --text: #e6edf3; --muted: #8b949e; --danger: #f85149;
+  --ring-col: #58a6ff; --sol-col: #e3b341; --arm-col: #3fb950;
+  --font-mono: 'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;min-height:100vh}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 32px;display:flex;align-items:center;gap:20px;position:sticky;top:0;z-index:100}
+header h1{font-size:1.1rem;font-weight:600;color:var(--accent)}
+header span{font-size:.82rem;color:var(--muted)}
+nav{margin-left:auto;display:flex;gap:4px}
+nav a{padding:6px 14px;border-radius:6px;font-size:.82rem;color:var(--muted);text-decoration:none;transition:.15s}
+nav a:hover,nav a.active{background:var(--accent);color:#0d1117;font-weight:600}
+main{max-width:1200px;margin:0 auto;padding:24px 20px}
+.hero{text-align:center;padding:36px 0 28px}
+.hero h2{font-size:1.6rem;font-weight:700;line-height:1.3}
+.hero p{color:var(--muted);max-width:640px;margin:.8rem auto 0;font-size:.95rem;line-height:1.6}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:28px 0}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;cursor:pointer;transition:.2s;text-align:center}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card-icon{font-size:2rem;margin-bottom:10px}
+.card h3{font-size:1rem;font-weight:600;margin-bottom:6px}
+.card p{font-size:.82rem;color:var(--muted);line-height:1.5}
+.sim-link{display:inline-block;margin-top:12px;padding:7px 18px;background:var(--accent);color:#0d1117;border-radius:6px;font-size:.82rem;font-weight:600;text-decoration:none}
+.eq-box{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:18px 22px;margin:24px 0;font-family:var(--font-mono);font-size:.85rem;color:var(--accent2);overflow-x:auto;line-height:1.9}
+.badge-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0}
+.badge{padding:4px 12px;border-radius:20px;font-size:.76rem;font-weight:600;border:1px solid}
+.badge-blue{color:var(--accent);border-color:var(--accent)}
+.badge-gold{color:var(--accent2);border-color:var(--accent2)}
+.badge-green{color:var(--accent3);border-color:var(--accent3)}
+footer{text-align:center;padding:36px 20px;color:var(--muted);font-size:.82rem;border-top:1px solid var(--border);margin-top:48px}
+footer a{color:var(--accent);text-decoration:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>⬡ BlackSaturn Simulator</h1>
+  <span>Five-Dimensional KK Black Saturn — v1.0</span>
+  <nav>
+    <a href="index.html" class="active">Home</a>
+    <a href="veff.html">Potential</a>
+    <a href="profiles.html">Profiles</a>
+    <a href="spectra.html">Spectra</a>
+    <a href="topology.html">Topology</a>
+  </nav>
+</header>
+<main>
+  <div class="hero">
+    <h2>Interactive Simulator for Five-Dimensional<br>Kaluza–Klein Black Saturns</h2>
+    <p>Explore the doubly-spinning black-saturn configuration: a spherical black hole
+    enclosed by a concentric black ring carrying Kaluza–Klein magnetic charge.
+    All calculations follow the analytic framework developed in the companion papers below.</p>
+    <div class="badge-row">
+      <span class="badge badge-blue">Physics: 5D vacuum GR</span>
+      <span class="badge badge-gold">KK reduction exact to O(η²)</span>
+      <span class="badge badge-green">Falsifiable prediction</span>
+    </div>
+  </div>
+
+  <div class="eq-box">
+    ζ_in / ζ_out = √(1 + 1/q) · exp(−π R_ψ / (r_r − r_s))
+    &nbsp;&nbsp;→&nbsp;&nbsp; E_in/E_out ∈ [0.70, 0.90]&nbsp; for q ∈ [1,5], M ∈ [50,100] M☉
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">⚡</div>
+      <h3>Effective Potential</h3>
+      <p>Double-barrier structure: Kerr photon sphere + KK magnetic barrier. Adjust q, a/M, R_ψ in real time.</p>
+      <a class="sim-link" href="veff.html">Open →</a>
+    </div>
+    <div class="card">
+      <div class="card-icon">🌡</div>
+      <h3>Dilaton &amp; B Profiles</h3>
+      <p>Radial dilaton φ(r) and magnetic field B(r) in the inter-horizon region G_sub, with enhancement ratio.</p>
+      <a class="sim-link" href="profiles.html">Open →</a>
+    </div>
+    <div class="card">
+      <div class="card-icon">📡</div>
+      <h3>Iron K-α Spectra</h3>
+      <p>Two-stage redshift ratio vs mass ratio q. Predicted secondary peak energy in [5.5, 8.9] keV band.</p>
+      <a class="sim-link" href="spectra.html">Open →</a>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔵</div>
+      <h3>Topology &amp; Rod Diagram</h3>
+      <p>KK fibre bundle over G_sub. Poincaré–Hopf defect index sum = 2. Balance condition visualised.</p>
+      <a class="sim-link" href="topology.html">Open →</a>
+    </div>
+  </div>
+
+  <div class="eq-box">
+    S₍₄₎ = (1/16πG₄) ∫ d⁴x √(−g) [ R₍₄₎ − ½(∂φ)² − ¼ e^(√6 φ) F_ab F^ab ]
+    &nbsp;&nbsp;— coupling √6 fixed uniquely by 5D vacuum gravity
+  </div>
+
+  <p style="color:var(--muted);font-size:.88rem;text-align:center;margin-top:12px">
+  Companion papers: [1] Elmotamed (2025), <em>Horizon Screening in 5D Black Saturns</em>, JHEP preprint &nbsp;|&nbsp;
+  [2] <em>Observational Signatures</em>, in prep. &nbsp;|&nbsp;
+  [3] <em>Five-Dimensional Hyperspace as a Magnetised Medium</em>, in prep.
+  </p>
+</main>
+<footer>
+  Ahmed A. Elmotamed &nbsp;·&nbsp; Cairo University / State Univ. of Novi Pazar &nbsp;·&nbsp;
+  <a href="mailto:abdelmotamed@iunp.edu.rs">abdelmotamed@iunp.edu.rs</a> &nbsp;·&nbsp;
+  ORCID <a href="https://orcid.org/0009-0000-9429-262X">0009-0000-9429-262X</a>
+  <br><br>MIT License · Code on <a href="https://github.com/data-availability/BlackSaturn-Simulator">GitHub</a>
+</footer>
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dilaton &amp; B Profiles — BlackSaturn Simulator</title>
+<style>
+:root{--bg:#0d1117;--surface:#161b22;--border:#30363d;--accent:#58a6ff;--accent2:#e3b341;--accent3:#3fb950;--text:#e6edf3;--muted:#8b949e}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 28px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:100}
+header h1{font-size:1rem;font-weight:600;color:var(--accent)}
+nav{margin-left:auto;display:flex;gap:4px}
+nav a{padding:5px 12px;border-radius:6px;font-size:.8rem;color:var(--muted);text-decoration:none;transition:.15s}
+nav a:hover,nav a.active{background:var(--accent);color:#0d1117;font-weight:600}
+.layout{display:grid;grid-template-columns:270px 1fr;gap:0;height:calc(100vh - 50px)}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:20px;overflow-y:auto}
+.sidebar h2{font-size:.88rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:16px}
+.ctrl{margin-bottom:16px}
+.ctrl label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:5px}
+.ctrl .val{float:right;color:var(--accent);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+.stat-box{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:12px;font-size:.8rem;line-height:2.0;margin-top:4px}
+.stat-box span{color:var(--accent2)}
+.eq{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:11px 14px;font-family:monospace;font-size:.78rem;color:var(--accent2);line-height:1.8;margin-top:14px}
+.canvas-wrap{padding:22px;display:flex;flex-direction:column;gap:14px}
+canvas{background:var(--surface);border-radius:10px;border:1px solid var(--border);width:100%}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:.8rem}
+.legend span{display:flex;align-items:center;gap:7px}
+.leg-swatch{width:28px;height:3px;border-radius:2px}
+</style>
+</head>
+<body>
+<header>
+  <h1>⬡ BlackSaturn — Dilaton &amp; B Profiles</h1>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="veff.html">Potential</a>
+    <a href="profiles.html" class="active">Profiles</a>
+    <a href="spectra.html">Spectra</a>
+    <a href="topology.html">Topology</a>
+  </nav>
+</header>
+<div class="layout">
+  <div class="sidebar">
+    <h2>Parameters</h2>
+    <div class="ctrl">
+      <label>Mass ratio q <span class="val" id="v_q">2.0</span></label>
+      <input type="range" id="s_q" min="1" max="5" step="0.1" value="2.0">
+    </div>
+    <div class="ctrl">
+      <label>KK charge q_mag/M <span class="val" id="v_qm">0.60</span></label>
+      <input type="range" id="s_qm" min="0.1" max="0.95" step="0.05" value="0.60">
+    </div>
+    <div class="ctrl">
+      <label>e^{√6 φ₀} (dilaton coupling) <span class="val" id="v_dil0">1.00</span></label>
+      <input type="range" id="s_dil0" min="0.5" max="2.0" step="0.1" value="1.0">
+    </div>
+    <div class="ctrl">
+      <label>KK radius η = R_ψ/(r_r−r_s) <span class="val" id="v_rp">0.10</span></label>
+      <input type="range" id="s_rp" min="0.02" max="0.20" step="0.01" value="0.10">
+    </div>
+    <div class="stat-box" id="stats">—</div>
+    <div class="eq">
+      φ(r) = φ₀ − (√6/6)·e^{√6φ₀}·q_mag²/(Mr)<br>
+      + O((q_mag²/Mr)²)<br><br>
+      B(r) = (q_mag/r²)·exp[e^{√6φ₀}·q_mag²/(Mr)]<br><br>
+      B(r_s)/B(r_r) ≈ (r_r/r_s)² · exp[…]
+    </div>
+  </div>
+  <div class="canvas-wrap">
+    <div class="row">
+      <canvas id="cv_dil" height="340"></canvas>
+      <canvas id="cv_B" height="340"></canvas>
+    </div>
+    <div class="legend">
+      <span><div class="leg-swatch" style="background:#58a6ff"></div>φ(r)/φ₀ — dilaton profile</span>
+      <span><div class="leg-swatch" style="background:#f85149"></div>r_s soliton horizon</span>
+      <span><div class="leg-swatch" style="background:#e3b341"></div>r_r ring horizon</span>
+      <span><div class="leg-swatch" style="background:#3fb950"></div>B(r)/B(r_r) magnetic field</span>
+    </div>
+  </div>
+</div>
+<script>
+function resize(){
+  ['cv_dil','cv_B'].forEach(id=>{
+    const c=document.getElementById(id);
+    c.width=c.offsetWidth*devicePixelRatio;
+    c.height=340*devicePixelRatio;
+    c.getContext('2d').scale(devicePixelRatio,devicePixelRatio);
+  });
+}
+window.addEventListener('resize',()=>{resize();draw();});
+resize();
+
+function getP(){return{q:+document.getElementById('s_q').value,qm:+document.getElementById('s_qm').value,dil0:+document.getElementById('s_dil0').value,rp:+document.getElementById('s_rp').value};}
+['s_q','s_qm','s_dil0','s_rp'].forEach(id=>{
+  const el=document.getElementById(id);el.addEventListener('input',()=>{
+    const mp={s_q:'v_q',s_qm:'v_qm',s_dil0:'v_dil0',s_rp:'v_rp'};
+    document.getElementById(mp[id]).textContent=parseFloat(el.value).toFixed(2);draw();
+  });
+});
+
+function drawProfile(cvId,r_s,r_r,vals,color,label,yLabel){
+  const cv=document.getElementById(cvId);
+  const ctx=cv.getContext('2d');
+  const W=cv.offsetWidth,H=340;
+  ctx.clearRect(0,0,W,H);
+  const PAD={l:52,r:18,t:18,b:46};
+  const PW=W-PAD.l-PAD.r,PH=H-PAD.t-PAD.b;
+  const rArr=vals.map(v=>v[0]),yArr=vals.map(v=>v[1]);
+  const rMin=rArr[0],rMax=rArr[rArr.length-1];
+  const yMin=Math.min(...yArr)*0.98,yMax=Math.max(...yArr)*1.02;
+  function X(r){return PAD.l+(r-rMin)/(rMax-rMin)*PW;}
+  function Y(y){return PAD.t+PH*(1-(y-yMin)/(yMax-yMin));}
+  // grid
+  ctx.strokeStyle='#30363d';ctx.lineWidth=0.5;
+  for(let i=0;i<=4;i++){const y=PAD.t+i*PH/4;ctx.beginPath();ctx.moveTo(PAD.l,y);ctx.lineTo(PAD.l+PW,y);ctx.stroke();ctx.fillStyle='#8b949e';ctx.font='10px system-ui';ctx.textAlign='right';ctx.fillText((yMin+(yMax-yMin)*(1-i/4)).toFixed(3),PAD.l-4,y+4);}
+  for(let i=0;i<=5;i++){const x=PAD.l+i*PW/5;ctx.beginPath();ctx.moveTo(x,PAD.t);ctx.lineTo(x,PAD.t+PH);ctx.stroke();ctx.fillStyle='#8b949e';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText((rMin+(rMax-rMin)*i/5).toFixed(3),x,PAD.t+PH+14);}
+  ctx.fillStyle='#8b949e';ctx.font='11px system-ui';ctx.textAlign='center';ctx.fillText('r / M',PAD.l+PW/2,H-6);
+  ctx.save();ctx.translate(13,PAD.t+PH/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.fillText(yLabel,0,0);ctx.restore();
+  // shaded Gsub
+  ctx.fillStyle='rgba(88,166,255,0.07)';
+  ctx.fillRect(X(r_s),PAD.t,X(r_r)-X(r_s),PH);
+  ctx.fillStyle='rgba(88,166,255,0.5)';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText('G_sub',X((r_s+r_r)/2),PAD.t+PH-6);
+  // horizon lines
+  ctx.setLineDash([5,4]);
+  ctx.strokeStyle='#f85149';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(X(r_s),PAD.t);ctx.lineTo(X(r_s),PAD.t+PH);ctx.stroke();
+  ctx.strokeStyle='#e3b341';ctx.beginPath();ctx.moveTo(X(r_r),PAD.t);ctx.lineTo(X(r_r),PAD.t+PH);ctx.stroke();
+  ctx.setLineDash([]);
+  // curve
+  ctx.strokeStyle=color;ctx.lineWidth=2.4;ctx.beginPath();
+  vals.forEach(([r,y],i)=>{i===0?ctx.moveTo(X(r),Y(y)):ctx.lineTo(X(r),Y(y));});
+  ctx.stroke();
+  // label
+  ctx.fillStyle=color;ctx.font='bold 11px system-ui';ctx.textAlign='left';ctx.fillText(label,PAD.l+6,PAD.t+16);
+}
+
+function draw(){
+  const p=getP();const M=1;
+  const r_s=M/(1+p.q),r_r=p.q*M/(1+p.q);
+  const N=400;
+  const rs=Array.from({length:N},(_,i)=>r_s*1.002+(r_r*0.998-r_s*1.002)*i/(N-1));
+  const coeff=(Math.sqrt(6)/6)*p.dil0*p.qm*p.qm/M;
+  const dilVals=rs.map(r=>[r,1-coeff/r]);
+  const Bref=(p.qm/r_r**2)*Math.exp(p.dil0*p.qm**2/(M*r_r));
+  const Bvals=rs.map(r=>[r,((p.qm/r**2)*Math.exp(p.dil0*p.qm**2/(M*r)))/Bref]);
+  drawProfile('cv_dil',r_s,r_r,dilVals,'#58a6ff','φ(r)/φ₀','φ(r)/φ₀');
+  drawProfile('cv_B',r_s,r_r,Bvals,'#3fb950','B(r)/B(r_r)','B(r)/B(r_r)');
+  const Bratio=((r_r/r_s)**2)*Math.exp(p.dil0*p.qm**2*(r_r-r_s)/(M*r_s*r_r));
+  const Mdil=(p.dil0**2*p.qm**4/(24*M*M))*(r_r-r_s)/(r_s*r_r);
+  document.getElementById('stats').innerHTML=
+    `r_s = <span>${r_s.toFixed(3)} M</span><br>`+
+    `r_r = <span>${r_r.toFixed(3)} M</span><br>`+
+    `B(r_s)/B(r_r) = <span>${Bratio.toFixed(2)}</span><br>`+
+    `M_dil / M ≈ <span>${(Mdil*100).toFixed(2)} %</span><br>`+
+    `φ(r_s)/φ₀ = <span>${(1-coeff/r_s).toFixed(4)}</span>`;
+}
+draw();
+</script>
+</body>
+</html>

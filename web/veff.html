@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Effective Potential — BlackSaturn Simulator</title>
+<style>
+:root{--bg:#0d1117;--surface:#161b22;--border:#30363d;--accent:#58a6ff;--accent2:#e3b341;--accent3:#3fb950;--text:#e6edf3;--muted:#8b949e;--danger:#f85149}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 28px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:100}
+header h1{font-size:1rem;font-weight:600;color:var(--accent)}
+nav{margin-left:auto;display:flex;gap:4px}
+nav a{padding:5px 12px;border-radius:6px;font-size:.8rem;color:var(--muted);text-decoration:none;transition:.15s}
+nav a:hover,nav a.active{background:var(--accent);color:#0d1117;font-weight:600}
+.layout{display:grid;grid-template-columns:280px 1fr;gap:0;height:calc(100vh - 50px)}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:20px;overflow-y:auto}
+.sidebar h2{font-size:.88rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:16px}
+.ctrl{margin-bottom:18px}
+.ctrl label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:5px}
+.ctrl .val{float:right;color:var(--accent);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+.stat-box{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:12px;margin-top:4px;font-size:.8rem;line-height:1.9}
+.stat-box span{color:var(--accent2)}
+.canvas-wrap{padding:24px 28px;display:flex;flex-direction:column;gap:16px}
+canvas{background:var(--surface);border-radius:10px;border:1px solid var(--border);width:100%;max-height:460px}
+.eq{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:12px 16px;font-family:monospace;font-size:.82rem;color:var(--accent2);line-height:1.8}
+.legend{display:flex;gap:20px;flex-wrap:wrap;font-size:.8rem}
+.legend span{display:flex;align-items:center;gap:7px}
+.leg-swatch{width:28px;height:3px;border-radius:2px}
+</style>
+</head>
+<body>
+<header>
+  <h1>⬡ BlackSaturn — Effective Potential</h1>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="veff.html" class="active">Potential</a>
+    <a href="profiles.html">Profiles</a>
+    <a href="spectra.html">Spectra</a>
+    <a href="topology.html">Topology</a>
+  </nav>
+</header>
+<div class="layout">
+  <div class="sidebar">
+    <h2>Parameters</h2>
+    <div class="ctrl">
+      <label>Mass ratio q = m_s/m_r <span class="val" id="v_q">2.0</span></label>
+      <input type="range" id="s_q" min="1" max="5" step="0.1" value="2.0">
+    </div>
+    <div class="ctrl">
+      <label>Spin a/M <span class="val" id="v_a">0.95</span></label>
+      <input type="range" id="s_a" min="0.1" max="0.998" step="0.01" value="0.95">
+    </div>
+    <div class="ctrl">
+      <label>KK charge q_mag/M <span class="val" id="v_qm">0.60</span></label>
+      <input type="range" id="s_qm" min="0.1" max="0.95" step="0.05" value="0.60">
+    </div>
+    <div class="ctrl">
+      <label>KK radius R_ψ/(r_r−r_s) <span class="val" id="v_rp">0.10</span></label>
+      <input type="range" id="s_rp" min="0.02" max="0.20" step="0.01" value="0.10">
+    </div>
+    <div class="stat-box" id="stats">—</div>
+    <div class="eq" style="margin-top:16px">
+      V_eff = Δ/r² [(aE−L)²/r²<br>+ e^{4φ/√3} A_Φ²/r²]<br><br>
+      r₁_max: photon sphere<br>
+      r₂_max ≈ r_r + R_ψ²/[2(r_r−r_s)]
+    </div>
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="cv" height="430"></canvas>
+    <div class="legend">
+      <span><div class="leg-swatch" style="background:#8b949e;border-style:dashed;border:2px dashed #8b949e"></div> Kerr only (single barrier)</span>
+      <span><div class="leg-swatch" style="background:#58a6ff"></div> KK saturn (double barrier)</span>
+      <span><div class="leg-swatch" style="background:#f85149"></div> r_s (soliton horizon)</span>
+      <span><div class="leg-swatch" style="background:#e3b341"></div> r_r (ring horizon)</span>
+    </div>
+  </div>
+</div>
+<script>
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+
+function resize(){cv.width=cv.offsetWidth*devicePixelRatio;cv.height=430*devicePixelRatio;ctx.scale(devicePixelRatio,devicePixelRatio);}
+window.addEventListener('resize',()=>{resize();draw();});
+resize();
+
+function getP(){
+  return {
+    q:  +document.getElementById('s_q').value,
+    a:  +document.getElementById('s_a').value,
+    qm: +document.getElementById('s_qm').value,
+    rp: +document.getElementById('s_rp').value,
+  };
+}
+
+['s_q','s_a','s_qm','s_rp'].forEach(id=>{
+  const el=document.getElementById(id);
+  el.addEventListener('input',()=>{
+    const map={s_q:'v_q',s_a:'v_a',s_qm:'v_qm',s_rp:'v_rp'};
+    document.getElementById(map[id]).textContent=parseFloat(el.value).toFixed(2);
+    draw();
+  });
+});
+
+function Delta(r,M,a,qm){return r*r-2*M*r+a*a+qm*qm;}
+
+function Vkerr(r,M,a,qm){
+  const D=Delta(r,M,a,qm);
+  if(D<=0)return 0;
+  return Math.max(0,(D/(r*r))*(a*a/(r*r)));
+}
+
+function Vkk(r,r_r,Rpsi){
+  const r2max=r_r+Rpsi*Rpsi/(2*(r_r-0.333));
+  const sigma=Rpsi*0.9;
+  return 0.28*Math.exp(-0.5*((r-r2max)/sigma)**2);
+}
+
+function draw(){
+  const p=getP();
+  const M=1.0;
+  const r_s=M/(1+p.q), r_r=p.q*M/(1+p.q);
+  const a=p.a*M, qm=p.qm*M;
+  const Rpsi=p.rp*(r_r-r_s);
+
+  const W=cv.offsetWidth, H=430;
+  ctx.clearRect(0,0,W,H);
+
+  const PAD={l:58,r:28,t:22,b:50};
+  const PW=W-PAD.l-PAD.r, PH=H-PAD.t-PAD.b;
+
+  const rMin=r_s*1.01, rMax=r_r*3.2;
+  const N=800;
+  const rs=Array.from({length:N},(_,i)=>rMin+(rMax-rMin)*i/(N-1));
+
+  const Vk=rs.map(r=>Vkerr(r,M,a,qm));
+  const Vt=rs.map(r=>Vkerr(r,M,a,qm)+Vkk(r,r_r,Rpsi));
+  const Vmax=Math.max(...Vt)*1.15||0.1;
+
+  function X(r){return PAD.l+(r-rMin)/(rMax-rMin)*PW;}
+  function Y(v){return PAD.t+PH*(1-v/Vmax);}
+
+  // Grid
+  ctx.strokeStyle='#30363d'; ctx.lineWidth=0.5;
+  for(let i=0;i<=5;i++){
+    const y=PAD.t+i*PH/5;
+    ctx.beginPath();ctx.moveTo(PAD.l,y);ctx.lineTo(PAD.l+PW,y);ctx.stroke();
+    ctx.fillStyle='#8b949e';ctx.font='11px system-ui';ctx.textAlign='right';
+    ctx.fillText((Vmax*(1-i/5)).toExponential(1),PAD.l-6,y+4);
+  }
+  for(let i=0;i<=6;i++){
+    const x=PAD.l+i*PW/6;
+    ctx.beginPath();ctx.moveTo(x,PAD.t);ctx.lineTo(x,PAD.t+PH);ctx.stroke();
+    const rv=rMin+(rMax-rMin)*i/6;
+    ctx.fillStyle='#8b949e';ctx.font='11px system-ui';ctx.textAlign='center';
+    ctx.fillText(rv.toFixed(2),x,PAD.t+PH+16);
+  }
+  ctx.fillStyle='#8b949e';ctx.font='12px system-ui';ctx.textAlign='center';
+  ctx.fillText('r / M',PAD.l+PW/2,H-6);
+  ctx.save();ctx.translate(14,PAD.t+PH/2);ctx.rotate(-Math.PI/2);
+  ctx.textAlign='center';ctx.fillText('V_eff(r) [arb.]',0,0);ctx.restore();
+
+  // Horizon lines
+  ctx.lineWidth=1.5; ctx.setLineDash([6,4]);
+  ctx.strokeStyle='#f85149';
+  ctx.beginPath();ctx.moveTo(X(r_s),PAD.t);ctx.lineTo(X(r_s),PAD.t+PH);ctx.stroke();
+  ctx.strokeStyle='#e3b341';
+  ctx.beginPath();ctx.moveTo(X(r_r),PAD.t);ctx.lineTo(X(r_r),PAD.t+PH);ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='#f85149';ctx.font='11px system-ui';ctx.textAlign='left';
+  ctx.fillText('r_s',X(r_s)+3,PAD.t+14);
+  ctx.fillStyle='#e3b341';ctx.fillText('r_r',X(r_r)+3,PAD.t+14);
+
+  // Kerr only (dashed gray)
+  ctx.strokeStyle='rgba(139,148,158,0.7)';ctx.lineWidth=1.8;ctx.setLineDash([5,4]);
+  ctx.beginPath();
+  rs.forEach((r,i)=>{i===0?ctx.moveTo(X(r),Y(Vk[i])):ctx.lineTo(X(r),Y(Vk[i]));});
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // KK double barrier (solid blue)
+  ctx.strokeStyle='#58a6ff';ctx.lineWidth=2.5;
+  ctx.beginPath();
+  rs.forEach((r,i)=>{i===0?ctx.moveTo(X(r),Y(Vt[i])):ctx.lineTo(X(r),Y(Vt[i]));});
+  ctx.stroke();
+
+  // barrier markers
+  let idx1=0,idx2=0;
+  for(let i=1;i<N-1;i++){if(Vk[i]>Vk[i-1]&&Vk[i]>Vk[i+1]){idx1=i;break;}}
+  for(let i=1;i<N-1;i++){if(Vt[i]>Vt[i-1]&&Vt[i]>Vt[i+1]&&rs[i]>r_r){idx2=i;break;}}
+  if(idx1){
+    ctx.fillStyle='#8b949e';ctx.font='bold 11px system-ui';ctx.textAlign='center';
+    ctx.fillText('r₁ᵐᵃˣ',X(rs[idx1]),Y(Vk[idx1])-10);
+  }
+  if(idx2){
+    ctx.fillStyle='#58a6ff';ctx.font='bold 11px system-ui';ctx.textAlign='center';
+    ctx.fillText('r₂ᵐᵃˣ',X(rs[idx2]),Y(Vt[idx2])-10);
+  }
+
+  // Stats
+  const ratio=Math.sqrt(1+1/p.q)*Math.exp(-Math.PI*p.rp);
+  const Ein=(1/ratio)*6.4;
+  document.getElementById('stats').innerHTML=
+    `r_s = <span>${r_s.toFixed(3)} M</span><br>`+
+    `r_r = <span>${r_r.toFixed(3)} M</span><br>`+
+    `R_ψ = <span>${Rpsi.toFixed(4)} M</span><br>`+
+    `ζ_in/ζ_out = <span>${ratio.toFixed(4)}</span><br>`+
+    `E_in = <span>${Ein.toFixed(2)} keV</span><br>`+
+    `r₂ᵐᵃˣ ≈ <span>${(r_r+Rpsi**2/(2*(r_r-r_s))).toFixed(4)} M</span>`;
+}
+draw();
+</script>
+</body>
+</html>

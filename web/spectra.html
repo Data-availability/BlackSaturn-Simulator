@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Iron Kα Spectra — BlackSaturn Simulator</title>
+<style>
+:root{--bg:#0d1117;--surface:#161b22;--border:#30363d;--accent:#58a6ff;--accent2:#e3b341;--accent3:#3fb950;--text:#e6edf3;--muted:#8b949e;--danger:#f85149}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 28px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:100}
+header h1{font-size:1rem;font-weight:600;color:var(--accent)}
+nav{margin-left:auto;display:flex;gap:4px}
+nav a{padding:5px 12px;border-radius:6px;font-size:.8rem;color:var(--muted);text-decoration:none;transition:.15s}
+nav a:hover,nav a.active{background:var(--accent);color:#0d1117;font-weight:600}
+.layout{display:grid;grid-template-columns:270px 1fr;gap:0;height:calc(100vh - 50px)}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:20px;overflow-y:auto}
+.sidebar h2{font-size:.88rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:16px}
+.ctrl{margin-bottom:16px}
+.ctrl label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:5px}
+.ctrl .val{float:right;color:var(--accent);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+.stat-box{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:12px;font-size:.8rem;line-height:2.0;margin-top:4px}
+.stat-box span{color:var(--accent2)}
+.stat-box .ok{color:var(--accent3)}
+.stat-box .warn{color:var(--danger)}
+.eq{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:11px 14px;font-family:monospace;font-size:.78rem;color:var(--accent2);line-height:1.8;margin-top:14px}
+.canvas-wrap{padding:22px;display:flex;flex-direction:column;gap:14px}
+canvas{background:var(--surface);border-radius:10px;border:1px solid var(--border);width:100%}
+table{width:100%;border-collapse:collapse;font-size:.8rem;background:var(--surface);border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+th{background:var(--border);padding:8px 10px;text-align:center;color:var(--muted);font-weight:600}
+td{padding:7px 10px;text-align:center;border-top:1px solid var(--border)}
+.in-window{color:var(--accent3);font-weight:600}
+.out-window{color:var(--danger)}
+</style>
+</head>
+<body>
+<header>
+  <h1>⬡ BlackSaturn — Iron Kα Spectra</h1>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="veff.html">Potential</a>
+    <a href="profiles.html">Profiles</a>
+    <a href="spectra.html" class="active">Spectra</a>
+    <a href="topology.html">Topology</a>
+  </nav>
+</header>
+<div class="layout">
+  <div class="sidebar">
+    <h2>Parameters</h2>
+    <div class="ctrl">
+      <label>Mass ratio q <span class="val" id="v_q">2.0</span></label>
+      <input type="range" id="s_q" min="1" max="5" step="0.1" value="2.0">
+    </div>
+    <div class="ctrl">
+      <label>KK radius η = R_ψ/(r_r−r_s) <span class="val" id="v_rp">0.10</span></label>
+      <input type="range" id="s_rp" min="0.02" max="0.20" step="0.01" value="0.10">
+    </div>
+    <div class="ctrl">
+      <label>Total mass M [M☉] <span class="val" id="v_M">75</span></label>
+      <input type="range" id="s_M" min="50" max="100" step="5" value="75">
+    </div>
+    <div class="ctrl">
+      <label>E_primary (K-α rest) [keV] <span class="val" id="v_E0">6.40</span></label>
+      <input type="range" id="s_E0" min="6.0" max="6.97" step="0.01" value="6.40">
+    </div>
+    <div class="stat-box" id="stats">—</div>
+    <div class="eq">
+      ζ_in/ζ_out = √(1+1/q)·e^{−π R_ψ/(r_r−r_s)}<br><br>
+      E_in = E_primary / (ζ_in/ζ_out)<br><br>
+      Falsifiability: E_in/E_out ∉ [0.70, 0.90]<br>
+      at 3σ → model excluded
+    </div>
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="cv" height="380"></canvas>
+    <table id="tab"></table>
+  </div>
+</div>
+<script>
+const cv=document.getElementById('cv');
+const ctx=cv.getContext('2d');
+function resize(){cv.width=cv.offsetWidth*devicePixelRatio;cv.height=380*devicePixelRatio;ctx.scale(devicePixelRatio,devicePixelRatio);}
+window.addEventListener('resize',()=>{resize();draw();});resize();
+
+function getP(){return{q:+document.getElementById('s_q').value,rp:+document.getElementById('s_rp').value,M:+document.getElementById('s_M').value,E0:+document.getElementById('s_E0').value};}
+['s_q','s_rp','s_M','s_E0'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('input',()=>{const mp={s_q:'v_q',s_rp:'v_rp',s_M:'v_M',s_E0:'v_E0'};document.getElementById(mp[id]).textContent=parseFloat(el.value).toFixed(id==='s_E0'?2:0);draw();});});
+
+function gaussian(E,mu,sig,amp){return amp*Math.exp(-(E-mu)**2/(2*sig**2));}
+
+function draw(){
+  const p=getP();
+  const W=cv.offsetWidth,H=380;
+  ctx.clearRect(0,0,W,H);
+  const PAD={l:58,r:22,t:22,b:50};
+  const PW=W-PAD.l-PAD.r,PH=H-PAD.t-PAD.b;
+
+  const ratio=Math.sqrt(1+1/p.q)*Math.exp(-Math.PI*p.rp);
+  const Ein=p.E0/ratio;
+  const ampIn=Math.exp(-2*Math.PI*p.rp)*0.35;
+
+  const eMin=4.0,eMax=10.5;
+  const N=800;
+  const Es=Array.from({length:N},(_,i)=>eMin+(eMax-eMin)*i/(N-1));
+
+  // Kerr only: single broad line
+  const Vk=Es.map(E=>gaussian(E,p.E0-0.3,0.55,1.0)+gaussian(E,p.E0,0.18,0.3));
+  // KK saturn: primary + secondary
+  const sigIn=0.14+0.04*(Ein-5.0)/3.0;
+  const Vt=Es.map(E=>gaussian(E,p.E0-0.3,0.55,1.0)+gaussian(E,p.E0,0.18,0.3)+gaussian(E,Ein,sigIn,ampIn));
+  const ymax=Math.max(...Vt)*1.15;
+
+  function X(e){return PAD.l+(e-eMin)/(eMax-eMin)*PW;}
+  function Y(y){return PAD.t+PH*(1-y/ymax);}
+
+  // Grid
+  ctx.strokeStyle='#30363d';ctx.lineWidth=0.5;
+  for(let i=0;i<=4;i++){const y=PAD.t+i*PH/4;ctx.beginPath();ctx.moveTo(PAD.l,y);ctx.lineTo(PAD.l+PW,y);ctx.stroke();ctx.fillStyle='#8b949e';ctx.font='10px system-ui';ctx.textAlign='right';ctx.fillText((ymax*(1-i/4)).toFixed(2),PAD.l-5,y+4);}
+  for(let i=0;i<=6;i++){const x=PAD.l+i*PW/6;ctx.beginPath();ctx.moveTo(x,PAD.t);ctx.lineTo(x,PAD.t+PH);ctx.stroke();ctx.fillStyle='#8b949e';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText((eMin+(eMax-eMin)*i/6).toFixed(1),x,PAD.t+PH+14);}
+  ctx.fillStyle='#8b949e';ctx.font='11px system-ui';ctx.textAlign='center';ctx.fillText('Energy [keV]',PAD.l+PW/2,H-6);
+  ctx.save();ctx.translate(14,PAD.t+PH/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.fillText('Flux [arb.]',0,0);ctx.restore();
+
+  // Fe band shading
+  ctx.fillStyle='rgba(88,166,255,0.06)';ctx.fillRect(X(6.0),PAD.t,X(7.1)-X(6.0),PH);
+  ctx.fillStyle='rgba(227,179,65,0.06)';ctx.fillRect(X(Ein-0.5),PAD.t,X(Ein+0.5)-X(Ein-0.5),PH);
+
+  // Kerr (gray)
+  ctx.strokeStyle='rgba(139,148,158,0.7)';ctx.lineWidth=1.8;ctx.setLineDash([5,4]);
+  ctx.beginPath();Es.forEach((e,i)=>{i===0?ctx.moveTo(X(e),Y(Vk[i])):ctx.lineTo(X(e),Y(Vk[i]));});ctx.stroke();ctx.setLineDash([]);
+
+  // KK saturn (blue)
+  ctx.strokeStyle='#58a6ff';ctx.lineWidth=2.4;
+  ctx.beginPath();Es.forEach((e,i)=>{i===0?ctx.moveTo(X(e),Y(Vt[i])):ctx.lineTo(X(e),Y(Vt[i]));});ctx.stroke();
+
+  // primary peak arrow
+  ctx.strokeStyle='#e3b341';ctx.lineWidth=1.2;ctx.setLineDash([3,3]);
+  ctx.beginPath();ctx.moveTo(X(p.E0),PAD.t+6);ctx.lineTo(X(p.E0),Y(0.3));ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#e3b341';ctx.font='11px system-ui';ctx.textAlign='center';ctx.fillText('E_primary='+p.E0.toFixed(2)+' keV',X(p.E0),PAD.t+5);
+
+  // secondary peak arrow
+  ctx.strokeStyle='#3fb950';ctx.lineWidth=1.2;ctx.setLineDash([3,3]);
+  ctx.beginPath();ctx.moveTo(X(Ein),PAD.t+20);ctx.lineTo(X(Ein),Y(ampIn*0.5));ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#3fb950';ctx.font='11px system-ui';ctx.textAlign='center';
+  ctx.fillText('E_in='+Ein.toFixed(2)+' keV',X(Ein),PAD.t+19);
+
+  // legend
+  ctx.fillStyle='rgba(139,148,158,0.7)';ctx.fillRect(PAD.l+8,PAD.t+8,24,2);
+  ctx.fillStyle='#8b949e';ctx.font='11px system-ui';ctx.textAlign='left';ctx.fillText('Kerr only',PAD.l+36,PAD.t+12);
+  ctx.fillStyle='#58a6ff';ctx.fillRect(PAD.l+8,PAD.t+22,24,2);
+  ctx.fillStyle='#58a6ff';ctx.fillText('KK saturn',PAD.l+36,PAD.t+26);
+
+  const inWindow=ratio>=0.70&&ratio<=0.90;
+  document.getElementById('stats').innerHTML=
+    `ζ_in/ζ_out = <span>${ratio.toFixed(4)}</span><br>`+
+    `E_in = <span>${Ein.toFixed(2)} keV</span><br>`+
+    `Flux ratio A_in/A_out = <span>${ampIn.toFixed(3)}</span><br>`+
+    `Window [0.70, 0.90]: <span class="${inWindow?'ok':'warn'}">${inWindow?'✓ IN':'✗ OUT'}</span><br>`+
+    `M = <span>${p.M} M☉</span>`;
+
+  // table
+  const qs=[1,1.5,2,3,5];
+  const rps=[0.05,0.10,0.15,0.20];
+  let html='<tr><th>q \\ R_ψ/Δ</th>'+rps.map(r=>`<th>${r.toFixed(2)}</th>`).join('')+'</tr>';
+  qs.forEach(q=>{
+    html+=`<tr><td><b>${q}</b></td>`;
+    rps.forEach(rp=>{
+      const rat=Math.sqrt(1+1/q)*Math.exp(-Math.PI*rp);
+      const cls=rat>=0.70&&rat<=0.90?'in-window':'out-window';
+      html+=`<td class="${cls}">${rat.toFixed(3)}</td>`;
+    });
+    html+='</tr>';
+  });
+  document.getElementById('tab').innerHTML=html;
+}
+draw();
+</script>
+</body>
+</html>
