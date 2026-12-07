@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0000--9429--262X-green)](https://orcid.org/0009-0000-9429-262X)
-<a href="https://github.io" target="_blank">
+<a href="https://data-availability.github.io/BlackSaturn-Simulator/web" target="_blank">
   <img src="https://shields.io/badge/Live Simulator-blue" alt="Live Simulator">
 </a>
 
