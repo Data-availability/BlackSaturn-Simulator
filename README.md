@@ -6,7 +6,7 @@
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0000--9429--262X-green)](https://orcid.org/0009-0000-9429-262X)
 <a href="https://github.io" target="_blank">
-  <img src="https://shields.io" alt="Live Simulator">
+  <img src="https://shields.io/badge/Live Simulator-blue" alt="Live Simulator">
 </a>
 
 
