@@ -220,10 +220,10 @@ The doubly-spinning black-saturn exact solution used as the starting point is:
 
 ## Data availability
 
-No observational data are used.  All numerical estimates are derived from
-the published exact solution (Armas 2026) combined with the analytic
-framework of papers [1]–[3].  This repository provides the illustrative
-simulation code used to generate the figures.
+All numerical estimates are derived from the published exact solution 
+(Armas 2026) combined with the analytic framework of papers [1]–[3].  
+This repository provides the illustrative simulation code used to 
+generate the figures.
 
 ---
 
